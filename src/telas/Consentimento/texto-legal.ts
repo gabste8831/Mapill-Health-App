@@ -4,9 +4,11 @@
  *
  * IMPORTANTE: este texto foi redigido alinhado aos princípios da LGPD (finalidade específica,
  * minimização, base legal de consentimento explícito para dado sensível - art. 7º, I e art.
- * 11, I) para fins de TCC, mas não é uma peça jurídica revisada por um advogado. Antes de
- * qualquer uso além de demonstração acadêmica, vale validar o texto com o orientador/banca ou
- * um profissional qualificado.
+ * 11, I), mas não é uma peça jurídica revisada por um advogado. Vale validá-lo com um
+ * profissional qualificado antes da publicação na loja.
+ *
+ * Cada afirmação daqui descreve o que o app faz. Mudar o que é guardado, exportado, apagado ou
+ * enviado para fora do aparelho exige revisar este texto junto.
  *
  * Editar TERMS_OF_USE_SECTIONS ou PRIVACY_POLICY_SECTIONS muda o que o paciente consentiu:
  * bumpar CURRENT_TERMS_VERSION junto, senão o aceite antigo continua valendo para um texto
@@ -24,8 +26,13 @@ import type { LegalSection } from "@/ui";
  * **1.3.0**: a cópia em nuvem (conta do Google e Supabase) deixou de existir. O app passou a ser
  * inteiramente local, e o texto anterior descrevia envio de dados a um provedor que já não
  * participa de nada. Quem aceitou a 1.2.0 aceitou outra coisa, então aceita de novo.
+ *
+ * **1.4.0**: textos enxugados para a publicação, sem a menção ao trabalho acadêmico. Os caminhos
+ * citados passaram a ser os que existem na tela, e entraram três pontos que faltavam: o arquivo
+ * baixado não tem senha, o item excluído continua guardado até o apagamento, e a cópia é
+ * responsabilidade de quem usa.
  */
-export const CURRENT_TERMS_VERSION = "1.3.0";
+export const CURRENT_TERMS_VERSION = "1.4.0";
 
 export const APP_PURPOSE_TEXT =
   "O Mapill existe para ajudar você a manter sua rotina de medicamentos, estoque e " +
@@ -51,153 +58,138 @@ export const DATA_PRACTICE_HIGHLIGHTS: DataPracticeHighlight[] = [
     title: "Dados sensíveis",
     description:
       "Informações de saúde (medicamentos, alergias, tipo sanguíneo etc.) são dados " +
-      "sensíveis por lei. Tratamos essas informações com cuidado, seguindo todas as disposições " +
-      "da LGPD (Lei Geral de Proteção de Dados).",
+      "sensíveis por lei. Elas só são usadas com o seu consentimento, conforme a LGPD (Lei Geral " +
+      "de Proteção de Dados).",
   },
   {
     icon: "phone-portrait-outline",
     title: "Tudo fica no seu aparelho",
     description:
       "Não há conta, servidor nem envio de dados. Para trocar de celular, você baixa uma cópia " +
-      "e a restaura no aparelho novo, quando quiser.",
+      "e a importa no aparelho novo, quando quiser.",
   },
   {
     icon: "key-outline",
     title: "Seus dados, suas regras",
     description:
-      "Você pode acessar, corrigir ou excluir seus dados quando quiser, em Configurações.",
+      "Você pode acessar, corrigir ou excluir seus dados quando quiser, em Ajustes.",
   },
 ];
 
 export const TERMS_OF_USE_SECTIONS: LegalSection[] = [
   {
-    title: "1. Sobre o Mapill",
+    title: "1. O que é o Mapill",
     paragraphs: [
-      "O Mapill é um aplicativo de apoio à rotina terapêutica, desenvolvido como Trabalho de " +
-        "Conclusão de Curso do curso de Sistemas de Informação pela UNIDAVI. Ele ajuda " +
-        "você a registrar medicamentos, controlar estoque, acompanhar doses e organizar " +
-        "compromissos de saúde (consultas, exames, renovação de receita). Serve também como " +
-        "uma central das suas anotações clínicas - a ficha de saúde reúne informações que " +
-        "costumam ser pedidas em atendimentos e que raramente estão anotadas em algum lugar.",
-      "O Mapill NÃO é um dispositivo médico, não fornece diagnóstico, não prescreve " +
-        "medicamentos e não substitui orientação de um profissional de saúde qualificado. " +
-        "As informações inseridas são de responsabilidade do próprio usuário (ou de quem o " +
-        "auxilia no tratamento) e podem ter origem em receitas ou orientações médicas prévias.",
+      "O Mapill é um aplicativo de organização pessoal. Ele ajuda você a registrar medicamentos, " +
+        "lembrar das doses, controlar o estoque, anotar compromissos de saúde e manter uma ficha " +
+        "com as informações que costumam ser pedidas em atendimentos.",
+      "O Mapill NÃO é um dispositivo médico. Ele não faz diagnóstico, não prescreve medicamentos " +
+        "e não substitui a orientação de um profissional de saúde. Em caso de dúvida sobre um " +
+        "tratamento, procure seu médico ou farmacêutico. Em uma emergência, ligue 192 (SAMU).",
     ],
   },
   {
     title: "2. Quem pode usar",
     paragraphs: [
-      "O Mapill se destina ao uso pessoal do paciente ou de um cuidador/familiar que o " +
-        "acompanhe, sempre pela mesma conta - não existe papel de usuário separado para " +
-        "cuidador. Se você é menor de idade, o uso deve ser supervisionado por um " +
-        "responsável legal.",
+      "O app pode ser usado pelo próprio paciente ou por um familiar ou cuidador que o acompanhe. " +
+        "Menores de idade devem usar com a supervisão de um responsável legal.",
     ],
   },
   {
-    title: "3. Sua responsabilidade ao usar o app",
+    title: "3. Suas responsabilidades",
     paragraphs: [
-      "Você é responsável por manter as informações inseridas atualizadas e corretas - o " +
-        "Mapill organiza e lembra, mas não valida se uma dose, horário ou quantidade " +
-        "corresponde ao que foi de fato prescrito por um profissional.",
-      "Alarmes e notificações dependem de permissões do sistema operacional e de o " +
-        "aparelho estar em condições normais de funcionamento (bateria, sem economia de " +
-        "energia agressiva etc.). Não garantimos entrega perfeita de lembretes em todas as " +
-        "condições - o Mapill é uma ferramenta de apoio, não um substituto de " +
-        "acompanhamento clínico responsável.",
+      "Você é responsável por preencher as informações corretamente e mantê-las atualizadas. O " +
+        "Mapill organiza e lembra, mas não confere se a dose, o horário ou a quantidade " +
+        "correspondem ao que foi prescrito.",
+      "Os alarmes dependem das permissões concedidas e do funcionamento do aparelho. Bateria " +
+        "descarregada, economia de energia ou celular desligado podem atrasar ou impedir um aviso. " +
+        "Por isso, não use o Mapill como única forma de lembrar de um medicamento essencial.",
+      "Como os dados ficam no seu aparelho, guardar uma cópia deles também cabe a você. Se o " +
+        "celular for perdido ou o app for desinstalado sem uma cópia, não temos como recuperá-los.",
     ],
   },
   {
-    title: "4. Alterações destes termos",
+    title: "4. Mudanças nestes termos",
     paragraphs: [
-      "Se este texto mudar de forma relevante, uma nova versão será apresentada e um novo " +
-        "consentimento será solicitado antes de você continuar usando o app.",
+      "Se este texto mudar de forma relevante, o app mostrará a nova versão e pedirá seu aceite " +
+        "antes de você continuar.",
     ],
   },
 ];
 
 export const PRIVACY_POLICY_SECTIONS: LegalSection[] = [
   {
-    title: "1. Quais dados coletamos",
+    title: "1. Quais dados o app guarda",
     paragraphs: [
-      "Não há conta, cadastro nem login: o Mapill não sabe quem você é além do que você mesmo " +
-        "digita na ficha de saúde.",
-      "Dados de saúde inseridos por você: ficha de saúde (nome, data de nascimento, sexo " +
-        "biológico, tipo sanguíneo, alergias, contatos de emergência, observações livres), " +
-        "medicamentos, posologia, horários, registros de ingestão, estoque e compromissos " +
-        "clínicos.",
-      "Não coletamos dado nenhum sem que você o digite ou envie ativamente no app - não há " +
-        "rastreamento de terceiros, publicidade ou venda de dados.",
+      "Somente o que você informa: ficha de saúde (nome, data de nascimento, sexo biológico, tipo " +
+        "sanguíneo, alergias, contatos de emergência e observações), medicamentos, horários, " +
+        "registros de doses, estoque, compromissos, fotos e receitas anexadas. O app também " +
+        "registra a data e a versão do seu aceite destes textos.",
+      "Não há conta nem login, e o app não usa publicidade nem ferramentas de rastreamento.",
+      "A câmera e as fotos são usadas apenas quando você decide ler um código de barras ou anexar " +
+        "uma imagem.",
     ],
   },
   {
-    title: "2. Base legal para o tratamento",
+    title: "2. Para que os dados são usados",
     paragraphs: [
-      "Tratamos seus dados de saúde com base no seu consentimento explícito e específico " +
-        "(art. 7º, I e art. 11, I da Lei Geral de Proteção de Dados - Lei nº 13.709/2018), " +
-        "dado neste momento. Você pode revogar esse consentimento a qualquer momento - o " +
-        "que implica não poder mais usar as funcionalidades que dependem dele.",
+      "Para lembrar você das doses e dos compromissos, controlar o estoque e mostrar seu histórico. " +
+        "Nada além disso.",
+      "Dados de saúde são sensíveis por lei, e o tratamento se baseia no seu consentimento (art. " +
+        "11, I da Lei Geral de Proteção de Dados - Lei nº 13.709/2018). Você pode revogá-lo quando " +
+        "quiser, em Ajustes > Conta e dados > Apagar tudo e recomeçar.",
     ],
   },
   {
-    title: "3. Onde seus dados ficam armazenados",
+    title: "3. Onde os dados ficam",
     paragraphs: [
-      "Todos os dados ficam no seu aparelho, num banco de dados local (SQLite) - é a única cópia " +
-        "e funciona sem internet.",
-      "Seus dados de saúde não saem do aparelho: o app não os envia para servidor nenhum. A única " +
-        "forma de eles saírem é você mesmo baixar uma cópia (ver seção 5) e decidir para onde " +
-        "levá-la.",
-      "As fotos e os arquivos (foto da ficha, da caixa do remédio e a receita anexada) também ficam " +
-        "só neste aparelho, e não entram na cópia que você baixa.",
+      "No seu aparelho. O Mapill funciona sem internet e não envia seus dados a nenhum servidor, " +
+        "nem a nós nem a terceiros.",
+      "Os dados só saem do aparelho se você baixar uma cópia ou compartilhar um relatório. Nesse " +
+        "caso, é você quem escolhe o destino, e o arquivo passa a seguir as regras do serviço " +
+        "escolhido.",
     ],
   },
   {
-    title: "4. Compartilhamento com terceiros",
+    title: "4. Cópia e importação",
     paragraphs: [
-      "Não vendemos, alugamos ou compartilhamos seus dados com ninguém, e não há terceiro " +
-        "envolvido no tratamento: nenhum servidor, provedor de nuvem, analytics ou publicidade.",
+      "Em Ajustes > Conta e dados, você pode baixar uma cópia dos seus dados e importá-la depois, " +
+        "por exemplo em um celular novo. A cópia é um arquivo .zip com planilhas e não inclui as " +
+        "fotos nem as receitas anexadas.",
+      "O arquivo não tem senha e contém informações de saúde. Guarde-o em um lugar seguro.",
     ],
   },
   {
-    title: "5. Retenção e exclusão",
+    title: "5. Por quanto tempo e como apagar",
     paragraphs: [
-      "Seus dados ficam armazenados enquanto você usar o app. Em Ajustes, na seção Meus dados, " +
-        "você pode apagar a qualquer momento só os dados de saúde (mantendo sua ficha) ou tudo, " +
-        "incluindo ficha, consentimento, fotos e receitas anexadas.",
-      "A exclusão é real: os registros são removidos do banco do aparelho e os arquivos " +
-        "apagados, não apenas ocultados da tela. Apagar tudo devolve o app ao estado de " +
-        "recém-instalado.",
-      "Como os dados só existem aqui, a exclusão é definitiva: não há cópia em lugar nenhum para " +
-        "recuperar. Cópias que você mesmo baixou, e guardou em outro lugar, continuam sob o seu " +
-        "controle e precisam ser apagadas por você.",
-      "Você pode baixar uma cópia completa dos seus dados a qualquer momento, em Ajustes > Meus " +
-        "dados > Baixar uma cópia dos meus dados. O arquivo sai em formato aberto (planilhas CSV " +
-        "num .zip), para você guardar onde quiser, abrir no Excel ou levar para outro serviço. Para " +
-        "trazer a cópia de volta, por exemplo num celular novo, use Restaurar um backup.",
+      "Os dados ficam guardados enquanto você usar o app. Um item excluído individualmente some das " +
+        "telas, mas seu registro continua no aparelho e na cópia baixada até você apagar os dados.",
+      "Em Ajustes > Conta e dados, você pode apagar só os dados de saúde ou apagar tudo, incluindo " +
+        "a ficha, as fotos e as receitas. O apagamento é definitivo.",
+      "Cópias e relatórios que você já salvou ou compartilhou precisam ser apagados por você. Os " +
+        "arquivos temporários usados para gerá-los são removidos pelo sistema do aparelho ou ao " +
+        "desinstalar o app.",
     ],
   },
   {
-    title: "6. Seus direitos como titular dos dados",
+    title: "6. Seus direitos",
     paragraphs: [
-      "Conforme o art. 18 da LGPD, você pode a qualquer momento: confirmar a existência de " +
-        "tratamento, acessar seus dados, corrigir dados incompletos ou desatualizados, " +
-        "solicitar a exclusão, revogar o consentimento, e obter informação sobre com quem " +
-        "compartilhamos seus dados (com ninguém, ver seção 4). Tudo isso está disponível " +
-        "diretamente no app, sem precisar entrar em contato.",
+      "A LGPD (art. 18) garante a você o direito de acessar, corrigir, levar consigo e excluir seus " +
+        "dados, além de revogar o consentimento. Tudo isso pode ser feito no próprio app.",
     ],
   },
   {
-    title: "7. Responsável pelo tratamento e contato",
+    title: "7. Responsável e contato",
     paragraphs: [
-      "O Mapill é um projeto acadêmico do curso de Sistemas de Informação pela " +
-        "UNIDAVI, desenvolvido por Gabriel Steffens (gabrielsteffens2003@gmail.com).",
+      "O responsável pelo Mapill é Gabriel Steffens. Dúvidas sobre privacidade podem ser enviadas " +
+        "para gabrielsteffens2003@gmail.com.",
     ],
   },
   {
-    title: "8. Alterações desta política",
+    title: "8. Mudanças nesta política",
     paragraphs: [
-      `Versão vigente: ${CURRENT_TERMS_VERSION}. Se o texto mudar de forma relevante, um ` +
-        "novo consentimento será solicitado antes de você continuar usando o app.",
+      `Versão vigente: ${CURRENT_TERMS_VERSION}. Se o texto mudar de forma relevante, o app pedirá ` +
+        "um novo aceite antes de você continuar.",
     ],
   },
 ];

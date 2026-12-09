@@ -26,8 +26,8 @@ export const criarEstilos = estilosDoTema(({ cores }) => ({
     alignItems: "center",
     gap: spacing.md,
   },
-  // Largura máxima acompanhando a logo (os mesmos 220 do `LogoDoMapill`) - os dois botões de ação
-  // ficam visualmente ancorados à marca em vez de esticar a largura toda da tela.
+  // Largura máxima acompanhando a logo (os mesmos 220 do `LogoDoMapill`) - o botão de ação
+  // fica visualmente ancorado à marca em vez de esticar a largura toda da tela.
   actionButtonWidth: {
     width: "100%",
     maxWidth: 350,
@@ -44,10 +44,20 @@ export const criarEstilos = estilosDoTema(({ cores }) => ({
     marginBottom: spacing.lg,
   },
   footerCaption: {
-    ...typography.bodysm,
+    ...typography.bodySm,
     color: cores.onSurfaceVariant,
     textAlign: "center",
-    opacity: 0.6,
     maxWidth: 350,
+  },
+  // Parece link, mas o alvo de toque continua com 44 de altura.
+  importLink: {
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    justifyContent: "center",
+  },
+  importLinkLabel: {
+    ...typography.label,
+    color: cores.corDeDestaque,
+    textDecorationLine: "underline",
   },
 }));
