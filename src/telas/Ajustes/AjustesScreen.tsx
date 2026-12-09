@@ -11,8 +11,6 @@ export type AjustesScreenProps = {
   /** Nome do paciente, do registro salvo. Vazio enquanto a ficha não foi preenchida. */
   patientName: string;
   photoUri: string | null;
-  /** E-mail da conta Google, ou `null` quando o app está sendo usado sem conta. */
-  accountEmail: string | null;
   onBack: () => void;
   onEditProfile: () => void;
   /** Abre a tela de conta e dados, onde moram vincular, termos e apagamento (E4). */
@@ -42,7 +40,7 @@ type LinhaProps = {
   label: string;
   /** Só quando é informação real (ex: o e-mail da conta vinculada) - nunca texto de instrução. */
   hint?: string;
-  /** Nó em vez de nome de ícone: a linha do Google usa a marca real, não um ícone genérico. */
+  /** Nó em vez de nome de ícone, para a linha poder usar uma marca própria. */
   icon: ReactNode;
   /** Pinta o rótulo na cor de erro. Para o que apaga dado, não para o que só navega. */
   destrutiva?: boolean;
@@ -88,7 +86,6 @@ function Iniciais({ name }: { name: string }) {
 export function AjustesScreen({
   patientName,
   photoUri,
-  accountEmail,
   onBack,
   onEditProfile,
   onOpenAccount,
@@ -183,25 +180,21 @@ export function AjustesScreen({
             já mostra no `IndicadorDeSync` - que, ao contrário deste, só aparece com conta. */}
 
         {/* Menu curto de botões - sem texto de instrução abaixo de cada seção. Quem já sabe o
-            que quer (conta, tema) reconhece o rótulo e toca; quem não sabe, abre e descobre lá
+            que quer (dados, tema) reconhece o rótulo e toca; quem não sabe, abre e descobre lá
             dentro. Texto de apoio aqui só repetia o óbvio no caminho de quem já ia direto. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Conta e dados</Text>
+          <Text style={styles.sectionTitle}>Meus dados</Text>
           <Card style={styles.cartaoDeLinhas}>
-            {/* Ícone de conta nos dois casos, e não o logo do Google quando vinculado: a linha leva
-                a conta, dados e termos, e o logo prometia que ela era sobre login. O e-mail, quando
-                existe, é a única informação que vale manter como subtítulo - dizer *qual* conta
-                está vinculada é dado real, diferente do texto genérico que instruía a tocar. */}
+            {/* A linha leva aos termos, ao backup (baixar e restaurar) e ao apagamento. */}
             <Linha
               icon={
                 <Ionicons
-                  name="person-circle-outline"
+                  name="shield-checkmark-outline"
                   size={22}
                   color={cores.onSurfaceVariant}
                 />
               }
-              label="Conta e dados"
-              hint={accountEmail ?? undefined}
+              label="Meus dados"
               onPress={onOpenAccount}
             />
           </Card>

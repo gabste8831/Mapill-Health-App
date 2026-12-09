@@ -3,7 +3,6 @@ import { Platform } from "react-native";
 
 import { CHAVE_DO_FUSO_DA_GRADE } from "../local/migrations/019-app-state";
 import { escreverEmTransacao } from "../local/database";
-import { apagarNaNuvem, SQL_LIMPAR_MARCA_DAGUA } from "../remote/apagar-na-nuvem";
 
 /**
  * Tabelas com dado clínico, na ordem em que precisam morrer: filhas antes das mães. As chaves
@@ -65,40 +64,18 @@ const PREFIXOS_DE_ARQUIVO = ["ficha-foto", "medicamento-caixa", "medicamento-rec
  * é oposta: o dado sensível não pode continuar no aparelho. Manter a linha "escondida" seria
  * exatamente o que a lei chama de tratamento, e o que o plano proíbe em "purge local real, não só
  * ocultar da UI".
- *
- * ⚠️ **Quando o D1 existir, isto deixa de bastar.** Com sincronização ligada, apagar só o local
- * faria o próximo `pull` trazer tudo de volta do servidor - o apagamento tem que acontecer nos
- * dois lados, e o de lá primeiro. Ver o D3.
  */
 export class LocalDataRepository {
-  /**
-   * Medicamentos, tratamentos, horários, histórico, estoque e compromissos. Ficha e consentimento
-   * ficam.
-   *
-   * **A nuvem é apagada primeiro, e a ordem não é detalhe.** Com o D1 ligado, apagar só o local
-   * faria o próximo `pull` trazer tudo de volta - e a pessoa veria os dados que mandou apagar
-   * reaparecerem sozinhos, que é a pior coisa que um botão de exclusão pode fazer. Apagando lá
-   * primeiro, mesmo que o app feche no meio, o que sobra localmente sobe como exclusão na próxima
-   * sincronização.
-   *
-   * **E quando a nuvem não pode ser limpa** - offline, sessão expirada, erro de permissão -, o
-   * apagamento local acontece do mesmo jeito, mas a marca d'água da sincronização é **preservada**.
-   * É ela que impede o pull seguinte de rebaixar o servidor inteiro de volta para o aparelho. Sem
-   * isso, o botão de apagar virava um apagamento temporário: tudo sumia e voltava na sincronização
-   * seguinte, exatamente o que o parágrafo acima diz que não pode acontecer.
-   */
+  /** Medicamentos, tratamentos, horários, histórico, estoque e compromissos. Ficha e consentimento ficam. */
   async eraseHealthData(): Promise<void> {
-    const nuvemLimpa = await apagarNaNuvem(TABELAS_CLINICAS);
-    await this.eraseTables(TABELAS_CLINICAS, nuvemLimpa);
+    await this.eraseTables(TABELAS_CLINICAS);
     this.eraseFiles(["medicamento-caixa", "medicamento-receita"]);
     await cancelarAvisosOrfaos();
   }
 
   /** Tudo: o clínico, a ficha, o consentimento e os arquivos. O app volta à primeira execução. */
   async eraseEverything(): Promise<void> {
-    const tabelas = [...TABELAS_CLINICAS, ...TABELAS_DE_IDENTIDADE];
-    const nuvemLimpa = await apagarNaNuvem(tabelas);
-    await this.eraseTables(tabelas, nuvemLimpa);
+    await this.eraseTables([...TABELAS_CLINICAS, ...TABELAS_DE_IDENTIDADE]);
     this.eraseFiles(PREFIXOS_DE_ARQUIVO);
     await cancelarAvisosOrfaos();
   }
@@ -107,30 +84,11 @@ export class LocalDataRepository {
    * Numa transação só: apagar metade deixaria o app num estado que nenhuma tela sabe desenhar -
    * tratamento sem medicamento, dose sem tratamento.
    */
-  private async eraseTables(tabelas: string[], nuvemLimpa: boolean): Promise<void> {
+  private async eraseTables(tabelas: string[]): Promise<void> {
     await escreverEmTransacao(async (database) => {
       for (const tabela of tabelas) {
         await database.runAsync(`DELETE FROM ${tabela}`);
       }
-      /**
-       * A marca d'água da sincronização vai junto - **mas só se a nuvem tiver sido limpa**.
-       *
-       * Ela diz "já baixei tudo até tal instante". Mantida depois de esvaziar o banco, o próximo
-       * pull pularia exatamente as linhas mais antigas que ela - e o app ficaria com metade dos
-       * dados se algum dia eles voltassem. Por isso ela sai no caminho normal.
-       *
-       * **Com a nuvem intacta, apagá-la é o defeito.** Offline, sem sessão ou com erro de permissão,
-       * `apagarNaNuvem` falha e o servidor continua cheio; zerar a marca d'água aí faz o pull
-       * seguinte baixar tudo de volta, e a pessoa vê reaparecer o que mandou apagar. Preservando-a,
-       * o servidor fica alto demais para ser rebaixado e nada ressuscita - os dados remotos seguem
-       * lá até a exclusão por contato, que é o que o texto legal descreve.
-       *
-       * O `catch` cobre quem nunca vinculou conta: a tabela só nasce na primeira sincronização.
-       */
-      if (nuvemLimpa) {
-        await database.runAsync(SQL_LIMPAR_MARCA_DAGUA).catch(() => {});
-      }
-
       /**
        * Resto da tentativa de regerar a grade por fuso, abandonada.
        *

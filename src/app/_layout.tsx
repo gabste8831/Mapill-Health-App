@@ -1,7 +1,3 @@
-// Precisa ser o primeiro import do app - supabase-js depende de URL/URLSearchParams, que o
-// runtime do React Native não implementa nativamente (ver data/remote/supabase-client.ts).
-import 'react-native-url-polyfill/auto';
-
 import { Comfortaa_400Regular, Comfortaa_700Bold } from '@expo-google-fonts/comfortaa';
 import {
   PlusJakartaSans_300Light,
@@ -16,15 +12,15 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
-import { isSupabaseConfigured } from '@/data/remote/supabase-client';
 import { ProvedorDeTema, useTema } from '@/shared/theme';
 import { useDatabaseReady } from '@/hooks/use-database-ready';
 import { useDoseNotifications } from '@/hooks/use-dose-notifications';
-import { useSync } from '@/hooks/use-sync';
 import { useFirstRunGate } from '@/hooks/use-first-run-gate';
 import { ConsentimentoScreen } from '@/telas/Consentimento/ConsentimentoScreen';
 import { FichaDeSaudeScreen } from '@/telas/FichaDeSaude/FichaDeSaudeScreen';
-import { LoginScreen } from '@/telas/Login/LoginScreen';
+import { BoasVindasScreen } from '@/telas/BoasVindas/BoasVindasScreen';
+import { ArquivoDeBackupInvalido } from '@/data/repositories/importar-dados';
+import { resumoDaImportacao } from '@/hooks/escolher-backup';
 import { OverlayDeProgresso, SplashOverlay } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,25 +37,10 @@ function AvisosDeDose() {
 }
 
 /**
- * Mantem os dados espelhados na nuvem enquanto o app estiver de pe.
- *
- * Montado so na tela de Conta, nada subia enquanto ela nao fosse aberta: uma edicao na ficha era
- * desfeita pelo `pull` do login seguinte, que trazia a versao antiga do servidor. Sincronizacao que
- * depende de visitar uma tela nao e backup.
- *
- * Aqui ele sincroniza ao abrir e a cada volta ao primeiro plano, que e quando ha rede e a pessoa
- * acabou de mexer no app. O push acontece antes do pull, entao nada local e sobrescrito.
- */
-function SincronizacaoEmSegundoPlano() {
-  useSync();
-  return null;
-}
-
-/**
  * O provedor de tema envolve **tudo**, inclusive as esperas que devolvem `null`.
  *
  * Se ele ficasse dentro de `RootLayout`, qualquer tela do onboarding renderizada antes dele -
- * login, consentimento, ficha - não teria tema, e trocar para escuro deixaria o começo do app
+ * início, consentimento, ficha - não teria tema, e trocar para escuro deixaria o começo do app
  * claro e o resto escuro. Por isso a raiz de verdade é este componente, e o antigo `RootLayout`
  * virou o conteúdo dele.
  */
@@ -71,7 +52,7 @@ export default function RootLayout() {
   );
 }
 
-// A máquina de estados da primeira execução (login → consentimento → ficha → app) vive em
+// A máquina de estados da primeira execução (início → consentimento → ficha → app) vive em
 // useFirstRunGate. Aqui só se decide o que renderizar pro step atual.
 function ConteudoDaRaiz() {
   const { tema } = useTema();
@@ -92,7 +73,7 @@ function ConteudoDaRaiz() {
   // evita FOUC de fonte e telas lendo o SQLite antes das migrations rodarem.
   //
   // `indeciso` entra na mesma espera: o gate ainda está lendo ficha e consentimento, e desenhar
-  // qualquer tela aqui seria adivinhar. Sem isso, a de login aparecia por um quadro e sumia, o
+  // qualquer tela aqui seria adivinhar. Sem isso, a de boas-vindas aparecia por um quadro e sumia, o
   // que lê como falha do app e não como carregamento.
   //
   // Cada uma das três esperas tem que terminar de um jeito ou de outro: enquanto isto devolve
@@ -104,29 +85,23 @@ function ConteudoDaRaiz() {
   if (!fontesResolvidas || !isDatabaseReady || gate.step === 'indeciso') return null;
 
   // Texto de UI e Alert ficam aqui (camada de apresentação) - o hook só devolve o resultado.
-  async function handleGoogleSignIn() {
+  async function handleRestaurarBackup() {
     try {
-      const result = await gate.signInWithGoogle();
-      if (result === 'not-configured') {
-        Alert.alert(
-          'Login indisponível',
-          'O login com Google ainda não foi configurado neste app. Você pode continuar sem login por enquanto. Isso não afeta o uso local do Mapill.',
-        );
-      }
+      const resultado = await gate.restaurarBackup();
+      if (resultado !== null) Alert.alert('Backup restaurado', resumoDaImportacao(resultado));
     } catch (error) {
-      Alert.alert('Não foi possível entrar', error instanceof Error ? error.message : 'Tente novamente em instantes.');
+      Alert.alert(
+        'Não foi possível restaurar',
+        error instanceof ArquivoDeBackupInvalido
+          ? error.message
+          : 'Algo deu errado ao ler o arquivo. Tente novamente em instantes.',
+      );
     }
   }
 
   function conteudoDoPasso() {
-    if (gate.step === 'login') {
-      return (
-        <LoginScreen
-          onAuthenticated={handleGoogleSignIn}
-          onContinueWithoutLogin={gate.continueWithoutLogin}
-          googleDisponivel={isSupabaseConfigured}
-        />
-      );
+    if (gate.step === 'inicio') {
+      return <BoasVindasScreen onComecar={gate.comecar} onRestaurarBackup={handleRestaurarBackup} />;
     }
 
     if (gate.step === 'consent') {
@@ -149,7 +124,6 @@ function ConteudoDaRaiz() {
         {/* Só a partir daqui: antes do passo `app` não há rota para a tela do horário abrir, e o
             onboarding não tem dose nenhuma a agendar. */}
         <AvisosDeDose />
-        <SincronizacaoEmSegundoPlano />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(abas)" />
           <Stack.Screen name="ficha" />
@@ -176,10 +150,10 @@ function ConteudoDaRaiz() {
   /**
    * O `SplashOverlay` fica **fora do passo**, e não dentro de um ramo só.
    *
-   * Ele morava apenas no ramo `login`, e é ele quem chama `SplashScreen.hideAsync()`. Quem já tinha
+   * Ele morava apenas no ramo `inicio`, e é ele quem chama `SplashScreen.hideAsync()`. Quem já tinha
    * passado pelo onboarding caía direto em `app` - onde o overlay não existia -, ninguém escondia a
    * splash nativa, e o app abria travado no fundo azul. Por ser a primeira abertura que passa por
-   * `login`, o problema só aparecia ao **reabrir**, que é exatamente como você o encontrou.
+   * `inicio`, o problema só aparecia ao **reabrir**, que é exatamente como você o encontrou.
    *
    * Aqui ele cobre os quatro passos: qualquer que seja a tela decidida, a splash sai.
    */
@@ -191,18 +165,16 @@ function ConteudoDaRaiz() {
       <StatusBar style={tema.esquema === 'escuro' ? 'light' : 'dark'} />
       <SplashOverlay />
       {conteudoDoPasso()}
-      {/* Cobre a espera da restauração, e fica **fora do passo** pelo mesmo motivo do
-          `SplashOverlay`: ela acontece entre dois passos, não dentro de um. Sem isto, quem entra
-          com o Google vê a tela de login voltar por alguns segundos antes da Home - o gate ainda
-          não sabe para onde ir, porque a ficha só chega quando o pull termina. */}
+      {/* Cobre a espera da restauração do backup, e fica **fora do passo** pelo mesmo motivo do
+          `SplashOverlay`: ela acontece entre dois passos, não dentro de um. */}
       <OverlayDeProgresso
         visivel={gate.restaurando}
-        titulo="Restaurando seus dados"
-        descricao="Estamos trazendo seus medicamentos, horários e histórico da sua conta."
+        titulo="Restaurando seu backup"
+        descricao="Estamos trazendo seus medicamentos, horários e histórico do arquivo escolhido."
       />
       {/* A carga do catálogo de medicamentos, uma vez por instalação. Overlay próprio e não o
-          mesmo texto: quem entra sem conta nenhuma também espera por isto, e "restaurando seus
-          dados" seria mentira para essa pessoa - não há dados dela em lugar nenhum. */}
+          mesmo texto: quem restaura um backup também espera por isto, e "restaurando seu
+          backup" seria mentira para quem está começando do zero - não há arquivo nenhum. */}
       <OverlayDeProgresso
         visivel={gate.preparando}
         titulo="Preparando o aplicativo"

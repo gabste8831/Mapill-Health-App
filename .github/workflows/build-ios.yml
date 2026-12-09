@@ -20,10 +20,6 @@ jobs:
     timeout-minutes: 60
     env:
       EXPO_PUBLIC_DIAGNOSTICO: "1"
-      # Só pesam na Release, que embute o JS; na Debug ele vem do Metro, com o .env do PC. Sem os
-      # secrets cadastrados o app sobe sem login e backup, que já são opcionais.
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v5
 

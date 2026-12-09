@@ -9,7 +9,6 @@ import { IntakeLogRepository } from "@/data/repositories/intake-log-repository";
 import { InventoryRepository } from "@/data/repositories/inventory-repository";
 import { MedicationRepository } from "@/data/repositories/medication-repository";
 import { PrescriptionRepository } from "@/data/repositories/prescription-repository";
-import { sincronizar } from "@/data/remote/sync-service";
 import type { InventoryItem } from "@/domain/entities/inventory-item";
 import { resolvesDose, type IntakeStatus } from "@/domain/entities/intake-log";
 import type { Medication, PosologyUnit } from "@/domain/entities/medication";
@@ -464,7 +463,6 @@ export async function gravarDesfecho(
      * por aqui, e anunciar em cada chamador abriria caminho para alguém esquecer.
      */
     anunciarDosesResolvidas([dose.doseScheduleId]);
-    subirDesfecho();
     return;
   }
 
@@ -480,22 +478,6 @@ export async function gravarDesfecho(
   });
 
   anunciarDosesResolvidas([dose.doseScheduleId]);
-  subirDesfecho();
-}
-
-/**
- * Manda o desfecho para a nuvem sem segurar quem gravou.
- *
- * O historico de ingestao e o que o medico le, e e o dado que menos pode existir so num aparelho.
- * Esperando a tela de Conta ser aberta para subir, ele nunca subia: quem confirma doses todo dia
- * nao tem motivo para abrir aquela tela.
- *
- * Sem `await` e com o erro engolido, de propósito: a gravação local já aconteceu e é ela que vale.
- * Falhar aqui deixa a linha pendente, e a próxima passada da sincronização a leva - que é como o
- * offline-first do app funciona em todo o resto.
- */
-function subirDesfecho() {
-  void sincronizar().catch(() => {});
 }
 
 /**

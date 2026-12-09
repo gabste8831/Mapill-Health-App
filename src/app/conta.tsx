@@ -1,105 +1,51 @@
-import * as Crypto from "expo-crypto";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "react-native";
 
-import { ConsentRepository } from "@/data/repositories/consent-repository";
 import { LocalDataRepository } from "@/data/repositories/local-data-repository";
-import { SupabaseAuthGateway } from "@/data/remote/supabase-auth-gateway";
-import { isSupabaseConfigured } from "@/data/remote/supabase-client";
+import { ArquivoDeBackupInvalido } from "@/data/repositories/importar-dados";
+import { escolherEImportarBackup, resumoDaImportacao } from "@/hooks/escolher-backup";
 import { restartFirstRun } from "@/hooks/use-first-run-gate";
 import { ContaScreen } from "@/telas/Conta/ContaScreen";
-import { CURRENT_TERMS_VERSION } from "@/telas/Consentimento/texto-legal";
 
 export default function ContaRoute() {
   const router = useRouter();
-  const [accountEmail, setAccountEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) return;
-    new SupabaseAuthGateway().getCurrentUser().then((user) => setAccountEmail(user?.email ?? null));
-  }, []);
+  const [importando, setImportando] = useState(false);
 
   /**
-   * Vincular conta reapresenta os termos antes de entrar (P2). Não é burocracia repetida: é o
-   * momento em que a pessoa manifesta intenção de usar a nuvem, e o aceite fica registrado com a
-   * data - o "Ler os termos" ao lado existe para que confirmar não seja assinar às cegas.
+   * Explica o que a restauração faz **antes** de abrir o seletor: ela junta o backup ao que já
+   * existe, e quem não sabe disso teme perder dados - ou, ao contrário, espera que o app volte
+   * exatamente ao estado do arquivo.
    */
-  function handleSignIn() {
-    if (!isSupabaseConfigured) {
-      Alert.alert(
-        "Login indisponível",
-        "O login com Google ainda não foi configurado neste app. Isso não afeta o uso local do Mapill.",
-      );
-      return;
-    }
+  function handleImportBackup() {
+    if (importando) return;
     Alert.alert(
-      "Vincular conta do Google",
-      `Ao vincular, você confirma os Termos de Uso e a Política de Privacidade (versão ${CURRENT_TERMS_VERSION}), e o aceite fica registrado com a data de hoje.\n\nSeus dados passam a ter uma cópia na nuvem, na sua conta. As fotos e a receita anexada continuam apenas neste aparelho.\n\nSe a conta escolhida já tiver dados salvos, eles se juntam aos deste aparelho, e nada é apagado de nenhum dos dois lados.`,
+      "Restaurar um backup",
+      "Escolha o arquivo .zip que você baixou em “Baixar uma cópia dos meus dados”.\n\nO que está no arquivo é somado ao que já existe neste aparelho, e nada é apagado. Se o mesmo registro existir nos dois, vale o editado por último.\n\nAs fotos e a receita anexada não vão no backup.",
       [
         { text: "Cancelar", style: "cancel" },
-        { text: "Ler os termos", onPress: () => router.push("/termos") },
-        { text: "Vincular", onPress: () => void entrarComGoogle() },
+        { text: "Escolher arquivo", onPress: () => void importar() },
       ],
     );
   }
 
-  async function entrarComGoogle() {
+  async function importar() {
+    setImportando(true);
     try {
-      // Entrar depois não toca no SQLite: os dados locais continuam onde estão, e a conta só
-      // passa a ser o destino da cópia na nuvem quando ela existir (D1).
-      const user = await new SupabaseAuthGateway().signInWithGoogle();
-      await registrarAceiteDaVinculacao();
-      setAccountEmail(user.email);
+      const escolha = await escolherEImportarBackup();
+      if (escolha.status === "importado") {
+        Alert.alert("Backup restaurado", resumoDaImportacao(escolha.resultado));
+      }
     } catch (error) {
-      Alert.alert("Não foi possível entrar", error instanceof Error ? error.message : "Tente novamente.");
+      Alert.alert(
+        "Não foi possível restaurar",
+        error instanceof ArquivoDeBackupInvalido
+          ? error.message
+          : "Algo deu errado ao ler o arquivo. Tente novamente em instantes.",
+      );
+    } finally {
+      setImportando(false);
     }
-  }
-
-  /**
-   * Grava um novo registro de consentimento a cada vinculacao de conta.
-   *
-   * O login por si só não muda a base legal - o texto vigente diz que os dados não saem do
-   * aparelho, e isso continua verdade. O registro existe pelo **rastro**: vincular conta é o
-   * momento em que a pessoa manifesta intenção de usar a nuvem, e ter a data disso guardada é o
-   * que permite provar depois desde quando ela consentiu com o quê.
-   *
-   * Registro novo, e não atualização do anterior: consentimento é evento, não estado. Sobrescrever
-   * apagaria justamente a linha do tempo que ele existe para preservar.
-   *
-   * Falhar aqui não desfaz o login - a conta já está vinculada, e derrubar a tela deixaria a
-   * pessoa sem saber em que pé ficou.
-   */
-  async function registrarAceiteDaVinculacao() {
-    try {
-      const now = new Date().toISOString();
-      await new ConsentRepository().save({
-        id: Crypto.randomUUID(),
-        termsVersion: CURRENT_TERMS_VERSION,
-        acceptedAt: now,
-        updatedAt: now,
-        syncedAt: null,
-        deletedAt: null,
-      });
-    } catch {
-      // Sem alerta: o rastro é do app, não uma pendência que a pessoa possa resolver.
-    }
-  }
-
-  function handleSignOut() {
-    Alert.alert(
-      "Desvincular esta conta?",
-      "Seus medicamentos, histórico e ficha continuam neste aparelho. Você pode vincular a conta de novo quando quiser.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Desvincular", onPress: () => void desvincular() },
-      ],
-    );
-  }
-
-  async function desvincular() {
-    await new SupabaseAuthGateway().signOut();
-    setAccountEmail(null);
   }
 
   /**
@@ -137,7 +83,7 @@ export default function ContaRoute() {
   function confirmarApagamentoTotal() {
     Alert.alert(
       "Tem certeza?",
-      "O app volta como recém-instalado e a conta é desvinculada. Sua conta do Google não é excluída: ela só deixa de estar ligada ao Mapill.\n\nNão há como desfazer.",
+      "O app volta como recém-instalado.\n\nSe você ainda não baixou uma cópia dos seus dados, cancele e baixe antes. Não há como desfazer.",
       [
         { text: "Cancelar", style: "cancel" },
         { text: "Apagar tudo", style: "destructive", onPress: () => void executarApagamento("tudo") },
@@ -155,9 +101,6 @@ export default function ContaRoute() {
       }
 
       await localData.eraseEverything();
-      // Desvincula depois de apagar: se o apagamento falhar, a pessoa continua com a conta
-      // ligada, que é o estado em que ela estava - falhar não pode mudar duas coisas pela metade.
-      await desvincular();
       // Sem ficha nem consentimento, nenhuma tela do app tem o que desenhar - e seguir em uso sem
       // consentimento registrado é justamente o que a LGPD não admite.
       restartFirstRun();
@@ -171,12 +114,10 @@ export default function ContaRoute() {
 
   return (
     <ContaScreen
-      accountEmail={accountEmail}
-      googleDisponivel={isSupabaseConfigured}
       onBack={() => (router.canGoBack() ? router.back() : router.replace("/ajustes"))}
       onOpenTerms={() => router.push("/termos")}
-      onSignIn={handleSignIn}
-      onSignOut={handleSignOut}
+      onImportBackup={handleImportBackup}
+      importando={importando}
       onEraseHealthData={handleEraseHealthData}
       onEraseEverything={handleEraseEverything}
     />

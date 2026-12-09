@@ -11,7 +11,7 @@ export type ButtonProps = Omit<PressableProps, "style"> & {
   label: string;
   variant?: ButtonVariant;
   loading?: boolean;
-  /** Ex: logo do Google no botão de login - renderizado antes do texto. */
+  /** Ícone opcional, renderizado antes do texto. */
   icon?: ReactNode;
   /**
    * Ligar dentro de um `BottomSheet`. Só afeta o `outline`, que ali fica sem contraste: a folha já

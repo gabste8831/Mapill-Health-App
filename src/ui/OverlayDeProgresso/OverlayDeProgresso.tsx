@@ -14,13 +14,15 @@ export type OverlayDeProgressoProps = {
 /**
  * Tela cheia enquanto algo demorado acontece, sem prometer quando termina.
  *
- * Nao e o `SuccessOverlay`, que some sozinho porque comemora algo ja acabado: aqui o tempo e da
- * rede, e um overlay que sai por conta propria devolveria a pessoa a uma tela incompleta.
+ * Nao e o `SuccessOverlay`, que some sozinho porque comemora algo ja acabado: aqui o tempo e do
+ * trabalho em curso, e um overlay que sai por conta propria devolveria a pessoa a uma tela
+ * incompleta.
  *
- * Existe porque o login restaura os dados antes de decidir para onde ir, e sem cobrir esse
- * intervalo a tela de login reaparece por alguns segundos, o que le como falha.
+ * Existe porque a restauracao do backup importa os dados antes de decidir para onde ir, e sem
+ * cobrir esse intervalo a tela de boas-vindas ficaria visivel por alguns segundos, o que le como
+ * falha.
  *
- * Sem barra nem porcentagem: nao ha como saber quantos registros virao antes de pedi-los, e uma
+ * Sem barra nem porcentagem: nao ha como saber quantos registros virao antes de le-los, e uma
  * barra que anda ate 90% e para e pior que nenhuma.
  */
 export function OverlayDeProgresso({ visivel, titulo, descricao }: OverlayDeProgressoProps) {

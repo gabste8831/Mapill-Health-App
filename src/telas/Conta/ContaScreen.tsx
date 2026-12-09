@@ -5,30 +5,26 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { exportarDados } from "@/data/repositories/exportar-dados";
-import { useSync } from "@/hooks/use-sync";
 import { estadoDePressao, useCores, useEstilos } from "@/shared/theme";
-import { Card, GoogleLogo, Header, IndicadorDeSync } from "@/ui";
+import { Card, Header } from "@/ui";
 import { criarEstilos } from "./ContaScreen.styles";
 
 export type ContaScreenProps = {
-  /** E-mail da conta Google, ou `null` quando o app está sendo usado sem conta. */
-  accountEmail: string | null;
-  /** `false` num build que saiu sem as credenciais do Supabase - ver `LoginScreen`. */
-  googleDisponivel: boolean;
   onBack: () => void;
   onOpenTerms: () => void;
-  onSignIn: () => void;
-  onSignOut: () => void;
+  /** Abre o seletor de arquivos e restaura um backup exportado pelo app. */
+  onImportBackup: () => void;
+  /** `true` enquanto a restauração está em curso - desliga o toque repetido. */
+  importando: boolean;
   /** Apaga medicamentos, tratamentos, histórico e estoque. Ficha e consentimento ficam. */
   onEraseHealthData: () => void;
-  /** Apaga tudo, desvincula a conta e devolve o app à primeira execução. */
+  /** Apaga tudo e devolve o app à primeira execução. */
   onEraseEverything: () => void;
 };
 
 type LinhaProps = {
   label: string;
   hint?: string;
-  /** Nó em vez de nome de ícone: a linha do Google usa a marca real, não um ícone genérico. */
   icon: ReactNode;
   /** Pinta o rótulo na cor de erro. Para o que apaga dado, não para o que só navega. */
   destrutiva?: boolean;
@@ -53,31 +49,28 @@ function Linha({ label, hint, icon, destrutiva = false, onPress }: LinhaProps) {
 }
 
 /**
- * Tudo que é da **conta e do dado**, numa tela só: vincular, ler o que foi consentido e apagar.
+ * Tudo que é do **dado**, numa tela só: ler o que foi consentido, levar uma cópia embora, trazer
+ * uma de volta e apagar.
  *
- * Estava espalhado em três seções dentro de Ajustes, no meio de coisas de uso diário. Juntar não é
+ * Não há conta: o app é inteiramente local. O backup em arquivo é o jeito de trocar de celular -
+ * baixa-se a cópia no aparelho antigo e restaura-se no novo.
+ *
+ * Estava espalhado em seções dentro de Ajustes, no meio de coisas de uso diário. Juntar não é
  * arrumação: são as decisões das quais não se volta - apagar não tem desfazer, e o consentimento é
  * a base legal do app inteiro. Tirá-las do caminho de quem só queria editar a ficha reduz o toque
  * acidental, e dá a elas o espaço de explicar o que fazem.
- *
- * A separação interna entre CONTA e MEUS DADOS continua: apagar dado e desvincular conta são
- * coisas diferentes, e uma não implica a outra. O que mudou foi o endereço, não a distinção.
  */
 export function ContaScreen({
-  accountEmail,
-  googleDisponivel,
   onBack,
   onOpenTerms,
-  onSignIn,
-  onSignOut,
+  onImportBackup,
+  importando,
   onEraseHealthData,
   onEraseEverything,
 }: ContaScreenProps) {
   const styles = useEstilos(criarEstilos);
   const cores = useCores();
 
-  const isSignedIn = accountEmail !== null;
-  const sync = useSync();
   const [exportando, setExportando] = useState(false);
 
   /**
@@ -102,7 +95,7 @@ export function ContaScreen({
       }
 
       await Sharing.shareAsync(resultado.uri, {
-        mimeType: "application/json",
+        mimeType: "application/zip",
         dialogTitle: "Salvar meus dados do Mapill",
       });
     } catch (cause) {
@@ -117,7 +110,7 @@ export function ContaScreen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <Header title="Conta e dados" onBack={onBack} />
+      <Header title="Meus dados" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* A abertura da tela, antes da primeira seção.
@@ -131,55 +124,8 @@ export function ContaScreen({
             <Ionicons name="shield-checkmark" size={22} color={cores.corDeDestaque} />
           </View>
           <Text style={styles.introTexto}>
-            Aqui você cuida da sua conta, lê os termos que aceitou e decide o que fazer com os seus
-            dados: baixar uma cópia ou apagar tudo.
-          </Text>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Conta</Text>
-          <Card>
-            {isSignedIn ? (
-              <Linha
-                icon={<Ionicons name="link-outline" size={22} color={cores.onSurfaceVariant} />}
-                label="Desvincular esta conta"
-                hint={accountEmail ?? undefined}
-                onPress={onSignOut}
-              />
-            ) : (
-              <Linha
-                icon={<GoogleLogo size={22} />}
-                label="Vincular uma conta do Google"
-                hint={
-                  googleDisponivel
-                    ? // Diz o que acontece quando a conta escolhida **já tem** dados, que é o caso
-                      // que a pessoa não tem como prever. Nada é apagado dos dois lados: o que está
-                      // aqui sobe, o que está lá desce, e os dois conjuntos passam a conviver.
-                      // Sem esta frase, quem cadastrou offline e vincula uma conta antiga vê a
-                      // lista dobrar de tamanho sem entender por quê.
-                      "Nada é perdido de nenhum dos lados. Se a conta já tiver dados salvos, eles se juntam aos deste aparelho."
-                    : "Indisponível nesta versão do app, que saiu sem a configuração do login."
-                }
-                onPress={onSignIn}
-              />
-            )}
-          </Card>
-
-          {/* O estado da cópia, e não uma promessa sobre ela. Aparece só com conta vinculada:
-              sem conta não há nuvem, e um indicador de sincronização ali seria falar de algo que
-              não existe. */}
-          {isSignedIn ? (
-            <IndicadorDeSync
-              estado={sync.estado}
-              sincronizando={sync.sincronizando}
-              onSincronizar={() => void sync.sincronizarAgora()}
-            />
-          ) : null}
-
-          <Text style={styles.sectionFooter}>
-            {isSignedIn
-              ? "Seus dados ficam neste aparelho e têm cópia na sua conta. Desvincular não apaga nada."
-              : "Seus dados ficam neste aparelho. Vincular uma conta acrescenta a cópia na nuvem."}
+            Aqui você lê os termos que aceitou e decide o que fazer com os seus dados: baixar uma cópia,
+            restaurá-la em outro aparelho ou apagar tudo.
           </Text>
         </View>
 
@@ -210,8 +156,15 @@ export function ContaScreen({
                 <Ionicons name="download-outline" size={22} color={cores.onSurfaceVariant} />
               }
               label={exportando ? "Preparando o arquivo…" : "Baixar uma cópia dos meus dados"}
-              hint="Um arquivo com tudo que o app guarda sobre você, para salvar onde quiser."
+              hint="Um arquivo .zip com tudo que o app guarda sobre você, para salvar onde quiser."
               onPress={() => void exportar()}
+            />
+            {/* Logo depois de exportar, porque são as duas metades da troca de aparelho. */}
+            <Linha
+              icon={<Ionicons name="push-outline" size={22} color={cores.onSurfaceVariant} />}
+              label={importando ? "Restaurando o backup…" : "Restaurar um backup"}
+              hint="Traz de volta o arquivo que você baixou. O que já está aqui não é apagado."
+              onPress={onImportBackup}
             />
             <Linha
               icon={<Ionicons name="trash-outline" size={22} color={cores.error} />}
@@ -228,12 +181,9 @@ export function ContaScreen({
               onPress={onEraseEverything}
             />
           </Card>
-          {/* O texto mudou junto com o D1: dizer que o apagamento acontece "neste aparelho" deixou
-              de ser a história completa no instante em que passou a existir uma cópia na nuvem. */}
           <Text style={styles.sectionFooter}>
-            {isSignedIn
-              ? "O apagamento é definitivo, e alcança também a cópia na sua conta. Não há como desfazer."
-              : "O apagamento é definitivo e acontece neste aparelho. Não há como desfazer."}
+            O apagamento é definitivo e acontece neste aparelho. Não há como desfazer. Baixe uma
+            cópia antes se quiser guardar alguma coisa.
           </Text>
         </View>
       </ScrollView>

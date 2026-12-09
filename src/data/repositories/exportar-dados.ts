@@ -2,6 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { zipSync } from "fflate";
 import { Platform } from "react-native";
 
+import { tabelaParaCsv } from "@/shared/csv";
 import { getDatabase } from "../local/database";
 
 /**
@@ -11,7 +12,7 @@ import { getDatabase } from "../local/database";
  * não dado do titular. Exportá-las entregaria 7 mil linhas que a pessoa não forneceu, escondendo o
  * que ela de fato quer ler.
  */
-const TABELAS_EXPORTAVEIS: { tabela: string; rotulo: string }[] = [
+export const TABELAS_EXPORTAVEIS: { tabela: string; rotulo: string }[] = [
   { tabela: "patient_profiles", rotulo: "Ficha de saúde" },
   { tabela: "consent_records", rotulo: "Consentimentos" },
   { tabela: "medications", rotulo: "Medicamentos" },
@@ -23,42 +24,8 @@ const TABELAS_EXPORTAVEIS: { tabela: string; rotulo: string }[] = [
   { tabela: "appointments", rotulo: "Compromissos" },
 ];
 
-/**
- * Um valor do banco vira uma célula de CSV.
- *
- * Aspas duplicadas e o campo inteiro entre aspas quando há vírgula, aspas ou quebra de linha - a
- * regra do RFC 4180. Sem isso, uma observação com vírgula ("tomar em jejum, com água") desloca
- * todas as colunas seguintes daquela linha, e a planilha abre torta sem dizer por quê.
- */
-function celulaCsv(valor: unknown): string {
-  if (valor === null || valor === undefined) return "";
-  const texto = String(valor);
-  if (!/[",\n\r]/.test(texto)) return texto;
-  return `"${texto.replaceAll('"', '""')}"`;
-}
-
-/** As linhas de uma tabela viram um CSV com cabeçalho. Vazia, vira só um aviso legível. */
-function tabelaParaCsv(linhas: Record<string, unknown>[]): string {
-  if (linhas.length === 0) return "(sem registros)\n";
-
-  /**
-   * As colunas saem da **união** das chaves, e não da primeira linha.
-   *
-   * O SQLite devolve as colunas da tabela, então na prática todas as linhas têm as mesmas chaves -
-   * mas se uma migração deixar uma coluna nova só nos registros recentes, ler apenas a primeira
-   * linha silenciaria esse campo no arquivo inteiro.
-   */
-  const colunas = [...new Set(linhas.flatMap((linha) => Object.keys(linha)))];
-
-  const cabecalho = colunas.map(celulaCsv).join(",");
-  const corpo = linhas.map((linha) => colunas.map((c) => celulaCsv(linha[c])).join(","));
-
-  // CRLF: é o que o Excel espera, e o LibreOffice aceita os dois.
-  return [cabecalho, ...corpo].join("\r\n") + "\r\n";
-}
-
 /** "Horários de dose" → "horarios-de-dose.csv" - nome de arquivo sem acento nem espaço. */
-function nomeDoArquivo(rotulo: string): string {
+export function nomeDoArquivo(rotulo: string): string {
   const semAcento = rotulo.normalize("NFD").replace(/[̀-ͯ]/g, "");
   return `${semAcento.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.csv`;
 }
