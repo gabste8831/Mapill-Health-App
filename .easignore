@@ -62,3 +62,9 @@ example
 # diferentes das gravadas, e `npm ci` aborta com EUSAGE ("lock file out of sync").
 # `overrides` não resolve: o problema é a gravação do lockfile, não a resolução.
 package-lock.json
+
+# APKs gerados no computador e restos de compilação local dos módulos: só aumentariam o upload.
+/builds
+modules/*/android/build/
+modules/*/android/.gradle/
+.claude-scratch/
