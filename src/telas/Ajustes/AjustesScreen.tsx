@@ -180,21 +180,21 @@ export function AjustesScreen({
             já mostra no `IndicadorDeSync` - que, ao contrário deste, só aparece com conta. */}
 
         {/* Menu curto de botões - sem texto de instrução abaixo de cada seção. Quem já sabe o
-            que quer (dados, tema) reconhece o rótulo e toca; quem não sabe, abre e descobre lá
+            que quer (conta, tema) reconhece o rótulo e toca; quem não sabe, abre e descobre lá
             dentro. Texto de apoio aqui só repetia o óbvio no caminho de quem já ia direto. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Meus dados</Text>
+          <Text style={styles.sectionTitle}>Conta e dados</Text>
           <Card style={styles.cartaoDeLinhas}>
-            {/* A linha leva aos termos, ao backup (baixar e restaurar) e ao apagamento. */}
+            {/* A linha leva aos termos, à cópia dos dados (baixar e importar) e ao apagamento. */}
             <Linha
               icon={
                 <Ionicons
-                  name="shield-checkmark-outline"
+                  name="person-circle-outline"
                   size={22}
                   color={cores.onSurfaceVariant}
                 />
               }
-              label="Meus dados"
+              label="Conta e dados"
               onPress={onOpenAccount}
             />
           </Card>

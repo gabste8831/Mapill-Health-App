@@ -88,10 +88,10 @@ function ConteudoDaRaiz() {
   async function handleRestaurarBackup() {
     try {
       const resultado = await gate.restaurarBackup();
-      if (resultado !== null) Alert.alert('Backup restaurado', resumoDaImportacao(resultado));
+      if (resultado !== null) Alert.alert('Dados importados', resumoDaImportacao(resultado));
     } catch (error) {
       Alert.alert(
-        'Não foi possível restaurar',
+        'Não foi possível importar',
         error instanceof ArquivoDeBackupInvalido
           ? error.message
           : 'Algo deu errado ao ler o arquivo. Tente novamente em instantes.',
@@ -169,8 +169,8 @@ function ConteudoDaRaiz() {
           `SplashOverlay`: ela acontece entre dois passos, não dentro de um. */}
       <OverlayDeProgresso
         visivel={gate.restaurando}
-        titulo="Restaurando seu backup"
-        descricao="Estamos trazendo seus medicamentos, horários e histórico do arquivo escolhido."
+        titulo="Restaurando seus dados"
+        descricao="Estamos trazendo seus medicamentos, horários e histórico."
       />
       {/* A carga do catálogo de medicamentos, uma vez por instalação. Overlay próprio e não o
           mesmo texto: quem restaura um backup também espera por isto, e "restaurando seu

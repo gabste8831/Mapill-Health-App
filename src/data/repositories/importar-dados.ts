@@ -202,7 +202,8 @@ async function prepararTabelas(arquivos: Record<string, Uint8Array>): Promise<Ta
 }
 
 /**
- * Restaura um backup gerado por `exportarDados`: um `.zip` com uma planilha CSV por tabela.
+ * Restaura um backup gerado por `exportarDados`: o `.zip` com uma planilha CSV por tabela, ou uma
+ * dessas planilhas solta (o nome do arquivo diz de qual tabela ela é).
  *
  * **Junta, e não substitui.** Cada registro entra pelo `id`; se já existe um com o mesmo `id`, vence
  * o de `updated_at` mais recente - a mesma regra Last-Write-Wins que o app sempre usou (§2.9.3), e
@@ -219,18 +220,27 @@ async function prepararTabelas(arquivos: Record<string, Uint8Array>): Promise<Ta
  *
  * As fotos e a receita anexada **não** estão no pacote, então os caminhos delas são descartados.
  */
-export async function importarDados(bytes: Uint8Array): Promise<ResultadoDaImportacao> {
+export async function importarDados(
+  bytes: Uint8Array,
+  nomeDoArquivoEscolhido = "",
+): Promise<ResultadoDaImportacao> {
   if (Platform.OS === "web") {
     throw new ArquivoDeBackupInvalido("A importação está disponível apenas no aplicativo.");
   }
 
   let arquivos: Record<string, Uint8Array>;
-  try {
-    arquivos = unzipSync(bytes);
-  } catch {
-    throw new ArquivoDeBackupInvalido(
-      "Não foi possível abrir este arquivo. Escolha o .zip que o Mapill gerou em “Baixar uma cópia dos meus dados”.",
-    );
+  if (nomeDoArquivoEscolhido.toLowerCase().endsWith(".csv")) {
+    // Uma planilha solta, de quem abriu o pacote e guardou só ela: entra pelo nome, como se viesse
+    // de dentro do zip.
+    arquivos = { [nomeDoArquivoEscolhido]: bytes };
+  } else {
+    try {
+      arquivos = unzipSync(bytes);
+    } catch {
+      throw new ArquivoDeBackupInvalido(
+        "Não foi possível abrir este arquivo. Escolha o .zip (ou uma das planilhas .csv) que o Mapill gerou em “Baixar uma cópia dos meus dados”.",
+      );
+    }
   }
 
   // Nomes dentro do zip podem vir com pasta na frente, dependendo de quem o recompactou.
@@ -304,7 +314,7 @@ export async function importarDados(bytes: Uint8Array): Promise<ResultadoDaImpor
 }
 
 /** Lê o arquivo escolhido pela pessoa e o importa. */
-export async function importarArquivo(uri: string): Promise<ResultadoDaImportacao> {
+export async function importarArquivo(uri: string, nome: string): Promise<ResultadoDaImportacao> {
   const bytes = new Uint8Array(await new File(uri).arrayBuffer());
-  return importarDados(bytes);
+  return importarDados(bytes, nome);
 }

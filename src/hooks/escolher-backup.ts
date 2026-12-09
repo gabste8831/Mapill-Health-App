@@ -27,7 +27,7 @@ export async function escolherEImportarBackup(): Promise<EscolhaDeBackup> {
   const arquivo = escolha.canceled ? undefined : escolha.assets[0];
   if (arquivo === undefined) return { status: "cancelado" };
 
-  return { status: "importado", resultado: await importarArquivo(arquivo.uri) };
+  return { status: "importado", resultado: await importarArquivo(arquivo.uri, arquivo.name) };
 }
 
 /** A frase que diz à pessoa o que a importação fez, no tom de um recibo. */
@@ -37,5 +37,5 @@ export function resumoDaImportacao({ importados, mantidos }: ResultadoDaImportac
   }
   const mantidosTexto =
     mantidos > 0 ? ` ${mantidos} já estavam aqui, com a mesma data ou mais recentes, e ficaram como estão.` : "";
-  return `${importados} registro(s) restaurado(s).${mantidosTexto} As fotos e a receita anexada não vão no backup, então precisam ser adicionadas de novo.`;
+  return `${importados} registro(s) importado(s).${mantidosTexto} As fotos e a receita anexada não vão no backup, então precisam ser adicionadas de novo.`;
 }

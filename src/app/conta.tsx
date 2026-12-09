@@ -20,8 +20,8 @@ export default function ContaRoute() {
   function handleImportBackup() {
     if (importando) return;
     Alert.alert(
-      "Restaurar um backup",
-      "Escolha o arquivo .zip que você baixou em “Baixar uma cópia dos meus dados”.\n\nO que está no arquivo é somado ao que já existe neste aparelho, e nada é apagado. Se o mesmo registro existir nos dois, vale o editado por último.\n\nAs fotos e a receita anexada não vão no backup.",
+      "Importar meus dados",
+      "Escolha o arquivo que você baixou em “Baixar uma cópia dos meus dados”, num uso anterior do Mapill.\n\nO que está no arquivo é somado ao que já existe neste aparelho, e nada é apagado. Se o mesmo registro existir nos dois, vale o editado por último.\n\nAs fotos e a receita anexada não vão no backup.",
       [
         { text: "Cancelar", style: "cancel" },
         { text: "Escolher arquivo", onPress: () => void importar() },
@@ -34,11 +34,11 @@ export default function ContaRoute() {
     try {
       const escolha = await escolherEImportarBackup();
       if (escolha.status === "importado") {
-        Alert.alert("Backup restaurado", resumoDaImportacao(escolha.resultado));
+        Alert.alert("Dados importados", resumoDaImportacao(escolha.resultado));
       }
     } catch (error) {
       Alert.alert(
-        "Não foi possível restaurar",
+        "Não foi possível importar",
         error instanceof ArquivoDeBackupInvalido
           ? error.message
           : "Algo deu errado ao ler o arquivo. Tente novamente em instantes.",
@@ -83,7 +83,7 @@ export default function ContaRoute() {
   function confirmarApagamentoTotal() {
     Alert.alert(
       "Tem certeza?",
-      "O app volta como recém-instalado.\n\nSe você ainda não baixou uma cópia dos seus dados, cancele e baixe antes. Não há como desfazer.",
+      "O app volta como recém-instalado.\n\nNão há como desfazer.",
       [
         { text: "Cancelar", style: "cancel" },
         { text: "Apagar tudo", style: "destructive", onPress: () => void executarApagamento("tudo") },

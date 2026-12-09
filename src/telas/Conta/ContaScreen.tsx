@@ -110,7 +110,7 @@ export function ContaScreen({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <Header title="Meus dados" onBack={onBack} />
+      <Header title="Conta e dados" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* A abertura da tela, antes da primeira seção.
@@ -125,7 +125,7 @@ export function ContaScreen({
           </View>
           <Text style={styles.introTexto}>
             Aqui você lê os termos que aceitou e decide o que fazer com os seus dados: baixar uma cópia,
-            restaurá-la em outro aparelho ou apagar tudo.
+            importar uma anterior ou apagar tudo.
           </Text>
         </View>
 
@@ -156,14 +156,14 @@ export function ContaScreen({
                 <Ionicons name="download-outline" size={22} color={cores.onSurfaceVariant} />
               }
               label={exportando ? "Preparando o arquivo…" : "Baixar uma cópia dos meus dados"}
-              hint="Um arquivo .zip com tudo que o app guarda sobre você, para salvar onde quiser."
+              hint="Um arquivo com tudo que o app guarda sobre você, para salvar onde quiser."
               onPress={() => void exportar()}
             />
             {/* Logo depois de exportar, porque são as duas metades da troca de aparelho. */}
             <Linha
               icon={<Ionicons name="push-outline" size={22} color={cores.onSurfaceVariant} />}
-              label={importando ? "Restaurando o backup…" : "Restaurar um backup"}
-              hint="Traz de volta o arquivo que você baixou. O que já está aqui não é apagado."
+              label={importando ? "Importando…" : "Importar meus dados"}
+              hint="Caso você tenha os arquivos de um uso anterior do Mapill, pode reimportá-los aqui."
               onPress={onImportBackup}
             />
             <Linha
@@ -182,8 +182,7 @@ export function ContaScreen({
             />
           </Card>
           <Text style={styles.sectionFooter}>
-            O apagamento é definitivo e acontece neste aparelho. Não há como desfazer. Baixe uma
-            cópia antes se quiser guardar alguma coisa.
+            O apagamento é definitivo e acontece neste aparelho. Não há como desfazer.
           </Text>
         </View>
       </ScrollView>
