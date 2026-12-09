@@ -1,7 +1,12 @@
 import notifee, { AndroidNotificationSetting, AuthorizationStatus } from "react-native-notify-kit";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Linking, Platform } from "react-native";
+import { Linking, PermissionsAndroid, Platform } from "react-native";
 
+import {
+  abrirTelaDoApp,
+  inicioAutomaticoLigado,
+  podeSobreporApps,
+} from "@/modules/desbloqueio";
 import { CANAL_ALARME, registrarCanais } from "./canais-notifee";
 
 /**
@@ -16,7 +21,10 @@ import { CANAL_ALARME, registrarCanais } from "./canais-notifee";
  */
 
 /**
- * As autorizacoes cujo estado o Android nao deixa ler: so da para registrar a ida ate a tela.
+ * As autorizacoes cujo estado pode nao ser legivel: so da para registrar a ida ate a tela.
+ *
+ * A bateria nunca e. A sobreposicao e o inicio automatico so caem aqui quando o modulo nativo nao
+ * responde (outro fabricante, build sem ele).
  *
  * Assume que quem foi la concedeu, e erra para o lado recuperavel. A alternativa seria o item nunca
  * sair do painel, e um painel que cobra o que ja foi feito ensina a ignorar o painel inteiro.
@@ -44,9 +52,32 @@ async function marcarComoPedida(chave: string): Promise<void> {
  */
 const FABRICANTES_AGRESSIVOS = ["xiaomi", "redmi", "poco", "samsung", "motorola", "oppo", "vivo", "realme", "huawei", "honor"];
 
+function marcaDoAparelho(): string {
+  return ((Platform.constants as { Manufacturer?: string })?.Manufacturer ?? "").toLowerCase();
+}
+
 function fabricanteMataApps(): boolean {
-  const marca = (Platform.constants as { Manufacturer?: string })?.Manufacturer ?? "";
-  return FABRICANTES_AGRESSIVOS.some((nome) => marca.toLowerCase().includes(nome));
+  const marca = marcaDoAparelho();
+  return FABRICANTES_AGRESSIVOS.some((nome) => marca.includes(nome));
+}
+
+/**
+ * Pede os avisos pelo dialogo do Android, e so vai para as configuracoes quando ele nao abre mais.
+ *
+ * O dialogo resolve num toque, sem sair do app. Depois de duas recusas o Android o bloqueia e
+ * responde `never_ask_again`; ai a tela do sistema e o unico caminho. Quem acabou de recusar
+ * (`denied`) fica onde esta: abrir as configuracoes em seguida seria insistir.
+ */
+async function pedirOuAbrirAvisos(): Promise<void> {
+  const temDialogo = Platform.OS === "android" && Platform.Version >= 33;
+  if (temDialogo) {
+    const permissao = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+    if (!(await PermissionsAndroid.check(permissao))) {
+      const resposta = await PermissionsAndroid.request(permissao);
+      if (resposta !== PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) return;
+    }
+  }
+  await notifee.openNotificationSettings();
 }
 
 /**
@@ -158,9 +189,11 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
   // que nasceu, e o item cobraria para sempre algo ja feito.
   await registrarCanais();
 
-  const [settings, canal] = await Promise.all([
+  const [settings, canal, sobreposicao, autostart] = await Promise.all([
     notifee.getNotificationSettings(),
     notifee.getChannel(CANAL_ALARME),
+    podeSobreporApps(),
+    inicioAutomaticoLigado(),
   ]);
 
   const notificacoes = settings.authorizationStatus === AuthorizationStatus.AUTHORIZED;
@@ -173,9 +206,7 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
       concedida: notificacoes,
       verificavel: true,
       essencial: true,
-      abrir: async () => {
-        await notifee.openNotificationSettings();
-      },
+      abrir: pedirOuAbrirAvisos,
     },
     {
       // O "Alarmes e lembretes" do Android 14+. Sem ele o aviso chega, mas pode ser adiado para a
@@ -197,7 +228,7 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
       chave: "naoPerturbe",
       titulo: "Tocar no silencioso",
       descricao: "Sem isto o alarme fica mudo quando o celular está no “Não perturbe”.",
-      comoFazer: "Procure o Mapill na lista e permita.",
+      comoFazer: "Ligue a chave do Mapill.",
       // Lido do canal, e nao de uma API de permissao: o app pede `bypassDnd: true` na criacao, mas
       // o Android so o mantem com a politica do Nao Perturbe concedida. Ler o canal de volta
       // responde a pergunta que interessa - o alarme atravessa o silencioso?
@@ -208,10 +239,11 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
        * A tela de acesso a politica do Nao Perturbe, e nao as notificacoes do app.
        *
        * `openNotificationSettings` levava onde esta autorizacao nao existe, e a pessoa voltava sem
-       * ter feito o que o item pedia. Ela vive numa lista geral do sistema, e e por isso que a
-       * instrucao manda procurar o Mapill nela.
+       * ter feito o que o item pedia. A primeira tentativa abre direto a pagina do Mapill; a lista
+       * geral fica para o aparelho que nao a tiver.
        */
       abrir: async () => {
+        if (await abrirTelaDoApp("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS")) return;
         await Linking.sendIntent("android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS").catch(
           async () => {
             await notifee.openNotificationSettings();
@@ -227,15 +259,16 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
        * rebaixa para um aviso no topo, e nao ha API que force o contrario. Com o Mapill aberto ele
        * contorna navegando; em outro aplicativo, nao ha o que navegar.
        *
-       * Estado lembrado e nao lido, porque nenhuma das bibliotecas expoe `canDrawOverlays`.
+       * Abre a lista geral, e nao a pagina do Mapill: desde o Android 11 a pagina direta e
+       * reservada ao sistema.
        */
       chave: "sobreporApps",
       titulo: "Abrir o alarme sobre outros apps",
       descricao:
         "Sem isto, usando outro aplicativo você recebe só um aviso no topo, sem a tela do alarme.",
       comoFazer: "Procure o Mapill na lista e autorize.",
-      concedida: await jaFoiPedida(CHAVES_DE_IDA.sobreposicao),
-      verificavel: false,
+      concedida: sobreposicao ?? (await jaFoiPedida(CHAVES_DE_IDA.sobreposicao)),
+      verificavel: sobreposicao !== null,
       essencial: false,
       // `Linking.sendIntent` e nao `expo-intent-launcher`: aquele e modulo nativo, e importa-lo
       // derruba o app inteiro em qualquer binario que nao o contenha.
@@ -266,9 +299,9 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
           "Sem isto o seu aparelho impede o Mapill de abrir sozinho, e nenhum aviso chega: nem alarme, nem notificação.",
         // A lista é geral em alguns fabricantes e a página do app em outros, porque a cascata de
         // intents cai no que existir (ver `abrirPrimeiraTelaQueExistir`). O texto cobre os dois.
-        comoFazer: 'Ligue o "início automático" do Mapill.',
-        concedida: await jaFoiPedida(CHAVES_DE_IDA.autostart),
-        verificavel: false,
+        comoFazer: 'Ache o Mapill (a lupa ajuda) e ligue o "início automático".',
+        concedida: autostart ?? (await jaFoiPedida(CHAVES_DE_IDA.autostart)),
+        verificavel: autostart !== null,
         // Essencial: é a única linha deste painel que, sozinha, silencia o app por completo.
         essencial: true,
         abrir: async () => {
@@ -288,6 +321,14 @@ export async function diagnosticarPermissoes(): Promise<DiagnosticoDeAlarme> {
         essencial: false,
         abrir: async () => {
           await marcarComoPedida(CHAVES_DE_IDA.bateria);
+          // So na Xiaomi: la esta acao abre a escolha de economia do proprio app. No Android puro ela
+          // exige uma permissao que a Play Store restringe, e sem ela a tela fecha sem dizer nada.
+          if (
+            marcaDoAparelho() === "xiaomi" &&
+            (await abrirTelaDoApp("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"))
+          ) {
+            return;
+          }
           // As configuracoes do proprio app, e nao a lista geral de otimizacao: na MIUI as duas sao
           // ajustes independentes, e a restricao que importa mora nos detalhes do app.
           await Linking.openSettings();

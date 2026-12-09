@@ -298,7 +298,7 @@ remédios mostrados são sempre os de verdade.
 
 ## O módulo nativo `desbloqueio`
 
-Cinco funções, e o que elas respondem:
+Oito funções, e o que elas respondem:
 
 | Função | Para quê |
 |---|---|
@@ -307,6 +307,9 @@ Cinco funções, e o que elas respondem:
 | `telaDoAlarmeNaFrente()` | Se a `AlarmeActivity` é a que está na frente, lido de `TelaDoAlarme`. `null` sem Activity do alarme viva. |
 | `pedirDesbloqueio()` | Pede a autenticação antes de entrar no app a partir do alarme. `false` quando a pessoa desiste - desistir não é erro. |
 | `fecharTelaDoAlarme()` | Fecha a Activity do alarme sem matar o processo. `BackHandler.exitApp()` levaria junto o app aberto atrás e o serviço que toca o som. |
+| `podeSobreporApps()` | Se a sobreposição a outros apps está autorizada. `null` sem o módulo. |
+| `inicioAutomaticoLigado()` | Se o início automático da Xiaomi está ligado, lido do `AppOpsManager` por reflexão. `null` em outro fabricante. |
+| `abrirTelaDoApp(acao)` | Abre uma tela do sistema já na página do Mapill. O `Linking.sendIntent` não leva o `package:`. |
 
 **Não existe função para reimpor o bloqueio**, e isso está anotado no próprio módulo para quem for
 procurá-la: o Android não expõe essa API para app nenhum. A solução teve de ser arquitetural.

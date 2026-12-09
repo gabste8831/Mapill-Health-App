@@ -7,6 +7,9 @@ type ModuloDeDesbloqueio = NativeModule & {
   telaDoAlarmeNaFrente(): Promise<boolean | null>;
   pedirDesbloqueio(): Promise<boolean>;
   fecharTelaDoAlarme(): Promise<boolean>;
+  podeSobreporApps(): Promise<boolean | null>;
+  inicioAutomaticoLigado(): Promise<boolean | null>;
+  abrirTelaDoApp(acao: string): Promise<boolean>;
 };
 
 /**
@@ -47,6 +50,24 @@ export async function telaLigada(): Promise<boolean | null> {
 export async function telaDoAlarmeNaFrente(): Promise<boolean | null> {
   if (Platform.OS !== "android" || modulo === null) return null;
   return modulo.telaDoAlarmeNaFrente().catch(() => null);
+}
+
+/** Se o app pode abrir janelas sobre outros - `null` quando não há como perguntar. */
+export async function podeSobreporApps(): Promise<boolean | null> {
+  if (Platform.OS !== "android" || modulo === null) return null;
+  return modulo.podeSobreporApps().catch(() => null);
+}
+
+/** Se o início automático está ligado - `null` fora da Xiaomi ou quando a leitura falha. */
+export async function inicioAutomaticoLigado(): Promise<boolean | null> {
+  if (Platform.OS !== "android" || modulo === null) return null;
+  return modulo.inicioAutomaticoLigado().catch(() => null);
+}
+
+/** Abre uma tela do sistema já na página do Mapill. `false` quando ela não existe neste aparelho. */
+export async function abrirTelaDoApp(acao: string): Promise<boolean> {
+  if (Platform.OS !== "android" || modulo === null) return false;
+  return modulo.abrirTelaDoApp(acao).catch(() => false);
 }
 
 /**

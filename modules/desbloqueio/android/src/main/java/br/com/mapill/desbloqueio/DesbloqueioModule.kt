@@ -1,10 +1,15 @@
 package br.com.mapill.desbloqueio
 
 import android.app.Activity
+import android.app.AppOpsManager
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
+import android.provider.Settings
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -46,6 +51,58 @@ class DesbloqueioModule : Module() {
       val energia =
         appContext.reactContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
       return@AsyncFunction energia?.isInteractive
+    }
+
+    /** Se o app pode abrir janelas sobre outros. Nenhuma biblioteca do projeto expõe esta leitura. */
+    AsyncFunction("podeSobreporApps") {
+      val contexto = appContext.reactContext ?: return@AsyncFunction null
+      return@AsyncFunction Settings.canDrawOverlays(contexto)
+    }
+
+    /**
+     * Se o início automático da Xiaomi está ligado - `null` em outro fabricante ou se não deu para ler.
+     *
+     * Não existe API pública para isto: a MIUI e o HyperOS guardam a chave como uma operação própria
+     * do `AppOpsManager`, e só por reflexão se chega ao método que aceita o código numérico. Se a
+     * Xiaomi mudar isso, a resposta vira `null` e a tela volta a pedir que a pessoa confira.
+     */
+    AsyncFunction("inicioAutomaticoLigado") {
+      if (!Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)) return@AsyncFunction null
+      val contexto = appContext.reactContext ?: return@AsyncFunction null
+      return@AsyncFunction try {
+        val gerente = contexto.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val metodo =
+          AppOpsManager::class.java.getMethod(
+            "checkOpNoThrow",
+            Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+            String::class.java,
+          )
+        val modo =
+          metodo.invoke(gerente, OP_INICIO_AUTOMATICO, Process.myUid(), contexto.packageName) as Int
+        modo == AppOpsManager.MODE_ALLOWED
+      } catch (_: Throwable) {
+        null
+      }
+    }
+
+    /**
+     * Abre uma tela do sistema já na página do Mapill, e responde se ela existia.
+     *
+     * O `Linking.sendIntent` não leva o `package:` no intent, e sem ele o Android abre a lista com
+     * todos os apps do aparelho.
+     */
+    AsyncFunction("abrirTelaDoApp") { acao: String ->
+      val contexto = appContext.reactContext ?: return@AsyncFunction false
+      return@AsyncFunction try {
+        contexto.startActivity(
+          Intent(acao, Uri.parse("package:${contexto.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+      } catch (_: Exception) {
+        false
+      }
     }
 
     AsyncFunction("telaDoAlarmeNaFrente") {
@@ -144,6 +201,11 @@ class DesbloqueioModule : Module() {
         )
       }
     }
+  }
+
+  private companion object {
+    /** `OP_AUTO_START` da MIUI e do HyperOS. */
+    const val OP_INICIO_AUTOMATICO = 10008
   }
 
   private fun keyguardManager(): KeyguardManager? =

@@ -50,7 +50,9 @@ export function AjudaDeAlertasScreen({
             onPress={() => void permissao.abrir()}
             accessibilityRole="button"
             accessibilityLabel={`${permissao.titulo}. ${
-              permissao.concedida ? "Autorizada." : `Falta autorizar. ${permissao.descricao}`
+              permissao.concedida
+                ? "Autorizada."
+                : `Falta autorizar. ${permissao.descricao} ${permissao.comoFazer ?? ""}`
             } Toque para abrir as configurações.`}>
             <Ionicons
               name={permissao.concedida ? "checkmark-circle" : "close-circle"}
@@ -59,11 +61,12 @@ export function AjudaDeAlertasScreen({
             />
             <View style={styles.linhaTexto}>
               <Text style={styles.linhaTitulo}>{permissao.titulo}</Text>
-              {/* Uma linha de estado, e nada mais: a descricao existe para convencer e ja esta no
-                  painel que trouxe a pessoa ate aqui. Repetida, virava cinco paragrafos em cinco
-                  alvos de toque. */}
+              {/* Uma linha so: o estado, ou o que fazer ao chegar na tela do sistema. A descricao
+                  existe para convencer e ja esta no painel que trouxe a pessoa ate aqui. */}
               <Text style={permissao.concedida ? styles.linhaOk : styles.linhaPendente}>
-                {permissao.concedida ? "Autorizada" : "Toque para autorizar"}
+                {permissao.concedida
+                  ? "Autorizada"
+                  : (permissao.comoFazer ?? "Toque para autorizar")}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={cores.onSurfaceVariant} />
@@ -94,8 +97,7 @@ export function AjudaDeAlertasScreen({
               <View style={styles.linhaTexto}>
                 <Text style={styles.linhaTitulo}>{permissao.titulo}</Text>
                 {/* Aqui o `comoFazer` fica, e a `descricao` sai: a instrução é o que a pessoa
-                    precisa na mão ao chegar numa tela do sistema que não explica nada. Nas
-                    verificáveis não há instrução, porque a tela de destino já é a resposta. */}
+                    precisa na mão ao chegar numa tela do sistema que não explica nada. */}
                 <Text style={styles.linhaComoFazer}>
                   {permissao.comoFazer ?? "Toque para abrir e conferir"}
                 </Text>
@@ -130,8 +132,8 @@ export function AjudaDeAlertasScreen({
          * 3" concluía que três era o que havia, e que zerar aquele número deixava o app pronto. É
          * exatamente o engano que tirou a lista de permissões da Home no mesmo dia.
          *
-         * Qualquer progresso mostrado aqui teria o mesmo defeito, porque o denominador honesto é
-         * cinco e o app só conhece três. A frase de abertura de cada seção diz o que ela é, e é isso
+         * Qualquer progresso mostrado aqui teria o mesmo defeito, porque há sempre ao menos uma que
+         * o app não consegue ler (a bateria). A frase de abertura de cada seção diz o que ela é, e é isso
          * que substitui o placar.
          */}
         {SECOES_DE_PERMISSAO}
@@ -193,15 +195,15 @@ export function AjudaDeAlertasScreen({
          * A lista completa das autorizações, **sempre visível** - e é isto que diferencia esta tela
          * do painel da Home.
          *
-         * O painel é um alerta: ele aparece quando há algo a fazer e some quando não há. Três das
-         * cinco autorizações não expõem estado a nenhuma API (sobrepor apps, início automático,
-         * bateria), e para essas o painel marca a **ida** à tela do sistema, não a permissão.
+         * O painel é um alerta: ele aparece quando há algo a fazer e some quando não há. A bateria
+         * não expõe estado a nenhuma API, e o início automático só se lê na Xiaomi. Para as que não
+         * se leem, o app marca a **ida** à tela do sistema, não a permissão.
          *
-         * O furo que isso abre: quem abre a tela do Autostart e sai sem ligar a chave ve a linha
+         * O furo que isso abre: quem abre a tela do sistema e sai sem ligar a chave ve a linha
          * desaparecer do painel, e fica sem aviso nenhum, com o app silencioso e nada explicando
          * por que.
          *
-         * Aqui as cinco estão sempre listadas, com o botão que leva à tela de cada uma. Não é um
+         * Aqui todas estão sempre listadas, com o botão que leva à tela de cada uma. Não é um
          * alerta: é a página de consulta de "por que o aviso não chegou?", e ela não pode sumir
          * justamente quando a resposta é necessária.
          */}
