@@ -21,7 +21,7 @@ export default function ContaRoute() {
     if (importando) return;
     Alert.alert(
       "Importar meus dados",
-      "Escolha o arquivo que você baixou em “Baixar uma cópia dos meus dados”, num uso anterior do Mapill.\n\nO que está no arquivo é somado ao que já existe neste aparelho, e nada é apagado. Se o mesmo registro existir nos dois, vale o editado por último.\n\nAs fotos e a receita anexada não vão no backup.",
+      "Escolha o arquivo que você baixou em “Baixar uma cópia dos meus dados”, num uso anterior do Mapill. Se ele não aparecer, abra o menu ☰ e toque em Downloads.\n\nO que está no arquivo é somado ao que já existe neste aparelho, e nada é apagado. Se o mesmo registro existir nos dois, vale o editado por último.\n\nAs fotos e a receita anexada não vão no backup.",
       [
         { text: "Cancelar", style: "cancel" },
         { text: "Escolher arquivo", onPress: () => void importar() },

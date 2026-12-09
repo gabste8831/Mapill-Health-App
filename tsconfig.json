@@ -9,6 +9,9 @@
       "@/assets/*": [
         "./assets/*"
       ],
+      "@/modules/arquivos": [
+        "./modules/arquivos/src"
+      ],
       "@/modules/desbloqueio": [
         "./modules/desbloqueio/src"
       ]

@@ -4,10 +4,13 @@ import { useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { exportarDados } from "@/data/repositories/exportar-dados";
+import { exportarDados, type DadosExportados } from "@/data/repositories/exportar-dados";
+import { podeSalvarEmDownloads, salvarEmDownloads } from "@/modules/arquivos";
 import { estadoDePressao, useCores, useEstilos } from "@/shared/theme";
 import { Card, Header } from "@/ui";
 import { criarEstilos } from "./ContaScreen.styles";
+
+const TIPO_DO_BACKUP = "application/zip";
 
 export type ContaScreenProps = {
   onBack: () => void;
@@ -73,12 +76,44 @@ export function ContaScreen({
 
   const [exportando, setExportando] = useState(false);
 
+  /** Abre a folha de compartilhamento do sistema: Drive, e-mail, WhatsApp, outro celular. */
+  async function enviar({ uri, nome }: DadosExportados) {
+    if (!(await Sharing.isAvailableAsync())) {
+      Alert.alert(
+        "Não foi possível enviar",
+        `O arquivo ${nome} foi gerado, mas este aparelho não oferece a tela de compartilhamento.`,
+      );
+      return;
+    }
+    await Sharing.shareAsync(uri, {
+      mimeType: TIPO_DO_BACKUP,
+      dialogTitle: "Salvar meus dados do Mapill",
+    });
+  }
+
+  async function salvarNoCelular({ uri, nome }: DadosExportados) {
+    const salvou = await salvarEmDownloads(uri, nome, TIPO_DO_BACKUP);
+    Alert.alert(
+      salvou ? "Cópia salva" : "Não foi possível salvar",
+      salvou
+        ? `O arquivo ${nome} está na pasta Downloads. Para trazer os dados de volta, toque em “Importar meus dados” e escolha esse arquivo, sem precisar extrair nada.`
+        : "Tente de novo, ou escolha enviar o arquivo para outro app.",
+    );
+  }
+
+  function avisarFalhaAoExportar(cause: unknown) {
+    Alert.alert(
+      "Não foi possível exportar",
+      cause instanceof Error ? cause.message : "Tente novamente em instantes.",
+    );
+  }
+
   /**
-   * Gera o arquivo e abre a folha de compartilhamento do sistema.
+   * Gera o arquivo e pergunta para onde ele vai.
    *
-   * **Compartilhar, e não "salvar em Downloads".** O app não escolhe o destino: quem escolhe é a
-   * pessoa, no menu do Android - Drive, e-mail para si mesma, WhatsApp, arquivos locais. Escolher
-   * por ela criaria um arquivo com dado de saúde num lugar que ela talvez não esperasse.
+   * **Perguntar, e não salvar direto em Downloads.** Quem escolhe o destino é a pessoa: salvar por
+   * conta própria deixaria um arquivo com dado de saúde num lugar que ela talvez não esperasse. A
+   * opção de salvar existe porque a folha do Android costuma só enviar para outros apps.
    */
   async function exportar() {
     if (exportando) return;
@@ -86,23 +121,29 @@ export function ContaScreen({
     try {
       const resultado = await exportarDados();
 
-      if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert(
-          "Arquivo gerado",
-          `Seus dados foram salvos em ${resultado.nome}, mas este aparelho não oferece a tela de compartilhamento.`,
-        );
+      if (!podeSalvarEmDownloads) {
+        await enviar(resultado);
         return;
       }
 
-      await Sharing.shareAsync(resultado.uri, {
-        mimeType: "application/zip",
-        dialogTitle: "Salvar meus dados do Mapill",
-      });
-    } catch (cause) {
       Alert.alert(
-        "Não foi possível exportar",
-        cause instanceof Error ? cause.message : "Tente novamente em instantes.",
+        "Sua cópia está pronta",
+        "Onde você quer guardar? O arquivo contém suas informações de saúde.",
+        [
+          { text: "Cancelar", style: "cancel" },
+          {
+            text: "Enviar",
+            onPress: () => void enviar(resultado).catch(avisarFalhaAoExportar),
+          },
+          {
+            text: "Salvar em Downloads",
+            onPress: () => void salvarNoCelular(resultado).catch(avisarFalhaAoExportar),
+          },
+        ],
+        { cancelable: true },
       );
+    } catch (cause) {
+      avisarFalhaAoExportar(cause);
     } finally {
       setExportando(false);
     }
